@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fYtchk - Get Dressed Not Stressed</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- Base and Font --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0A0908; /* Deep Onyx */
+            color: #F2F4F3; /* Near White */
+            overflow-y: auto; /* Allow vertical scrolling */
+        }
+
+        /* --- Aurora Animated Background --- */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(0, 91, 234, 0.4), transparent 40%),  /* Royal Blue */
+                radial-gradient(circle at 80% 50%, rgba(0, 217, 245, 0.3), transparent 40%), /* Cyan */
+                radial-gradient(circle at 30% 80%, rgba(0, 245, 160, 0.4), transparent 40%);  /* Mint Green */
+            animation: aurora 20s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes aurora {
+            0% { transform: rotate(0deg) scale(1.5); }
+            50% { transform: rotate(180deg) scale(2); }
+            100% { transform: rotate(360deg) scale(1.5); }
+        }
+
+        /* --- Main Card (Glassmorphism + Spotlight Effect) --- */
+        .card {
+            background: rgba(10, 9, 8, 0.6); /* Semi-transparent Onyx */
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(242, 244, 243, 0.1);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        /* Spotlight that follows the mouse */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: var(--mouse-y, 50%);
+            left: var(--mouse-x, 50%);
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(0, 217, 245, 0.08) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            pointer-events: none; /* Allows clicking through the spotlight */
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        
+        /* --- Container --- */
+        .container-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        /* --- Enhanced Buttons --- */
+        .button-glow {
+            background-image: linear-gradient(to right, #00d9f5, #005bea); /* Cyan to Royal Blue */
+            color: #F2F4F3;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 0 15px rgba(0, 217, 245, 0.4), 0 0 15px rgba(0, 91, 234, 0.3);
+        }
+        .button-glow:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 217, 245, 0.6), 0 0 25px rgba(0, 91, 234, 0.5);
+        }
+        .button-glow:active {
+            transform: scale(0.98);
+        }
+        
+        /* --- Enhanced Form Elements --- */
+        .input-glass {
+            background: rgba(10, 9, 8, 0.7); /* slate-900 with opacity */
+            border: 1px solid rgba(242, 244, 243, 0.1);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-glass:focus {
+            outline: none;
+            border-color: rgba(0, 217, 245, 0.7);
+            box-shadow: 0 0 10px rgba(0, 217, 245, 0.5);
+        }
+        .file-input-glass::-webkit-file-upload-button {
+            background: rgba(242, 244, 243, 0.1);
+            border: 1px solid rgba(242, 244, 243, 0.2);
+            color: #F2F4F3;
+            transition: background-color 0.2s;
+        }
+        .file-input-glass::-webkit-file-upload-button:hover {
+            background: rgba(242, 244, 243, 0.2);
+        }
+        
+        /* --- Image Upload Area --- */
+        .image-container {
+            border: 2px dashed rgba(242, 244, 243, 0.2);
+            border-radius: 0.75rem;
+            position: relative;
+            overflow: hidden;
+            background-color: rgba(10, 9, 8, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 12rem;
+            transition: border-color 0.3s, background-color 0.3s;
+        }
+        .image-container:hover {
+            background-color: rgba(10, 9, 8, 0.7);
+            border-color: rgba(0, 217, 245, 0.6);
+        }
+
+        /* --- Navigation --- */
+        .nav {
+            position: fixed;
+            top: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 9, 8, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(242, 244, 243, 0.1);
+            border-radius: 999px;
+            padding: 0.5rem;
+            z-index: 50;
+            transition: opacity 0.3s, transform 0.3s;
+            
+            /* --- MODIFIED/ADDED LINES --- */
+            display: flex;
+            align-items: center;
+            width: 500px; /* Adjust width as needed */
+            max-width: 90%;
+        }
+        .nav-button {
+            padding: 0.5rem 1.5rem;
+            border-radius: 999px;
+            background: transparent;
+            color: #F2F4F3;
+            font-weight: 600;
+            transition: background 0.3s, color 0.3s;
+
+            /* --- ADDED LINES --- */
+            flex: 1; /* Makes each button take up equal space */
+            text-align: center; /* Centers the text inside the button */
+        }
+        .nav-button.active {
+            background: linear-gradient(to right, #00d9f5, #005bea);
+            color: white;
+            box-shadow: 0 0 15px rgba(0, 217, 245, 0.5);
+        }
+        .nav.hidden {
+            opacity: 0;
+            transform: translateX(-50%) translateY(-100px);
+        }
+
+        /* --- Other Utilities --- */
+        .text-gradient {
+            background-image: linear-gradient(45deg, #00f5a0, #00d9f5); /* Mint to Cyan */
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .spinner {
+            border: 4px solid rgba(242, 244, 243, 0.2);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #00f5a0;
+            animation: spin 1s ease-in-out infinite;
+        }
+        .preview-spinner {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px; height: 24px;
+            border: 3px solid rgba(242, 244, 243, 0.3);
+            border-left-color: #00f5a0;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- Modal --- */
+        .modal {
+            display: none; position: fixed; z-index: 100;
+            left: 0; top: 0; width: 100%; height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: linear-gradient(135deg, #005bea, #0A0908);
+            margin: auto; padding: 2.5rem;
+            border-radius: 1.5rem;
+            border: 1px solid rgba(242, 244, 243, 0.1);
+            max-width: 90%;
+            width: 28rem;
+            animation: fadeIn 0.3s ease-out;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .disabled-button {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-image: none;
+            background-color: #3f3f46;
+            box-shadow: none;
+        }
+
+        /* --- Wardrobe Selector Modal --- */
+        #wardrobe-selector-grid .wardrobe-item {
+            cursor: pointer;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        #wardrobe-selector-grid .wardrobe-item:hover {
+            transform: scale(1.05);
+            border-color: #00d9f5;
+        }
+        
+        #bottom-selection-container.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-[#0A0908] text-slate-300">
+
+    <nav id="nav-bar" class="nav">
+        <button id="nav-stylist" class="nav-button active">Stylist</button>
+        <button id="nav-wardrobe" class="nav-button">My Wardrobe</button>
+        <button id="nav-tryon" class="nav-button">Virtual Try-On</button>
+    </nav>
+
+    <div id="main-container" class="container-wrapper pt-32">
+        <div id="stylist-page" class="container-wrapper">
+            <div class="card flex flex-col items-center space-y-8 max-w-4xl w-full">
+                <header class="w-full text-center">
+                    <h1 class="text-5xl font-extrabold text-white mb-2 text-gradient">Outfit Stylist</h1>
+                    <p class="text-xl text-slate-400">Your personal AI style assistant.</p>
+                </header>
+        
+                <section id="wardrobe-check" class="w-full space-y-6 text-center">
+                    <p class="text-slate-400">First, add some clothes to your wardrobe.</p>
+                    <button id="go-to-wardrobe-btn" class="py-3 px-6 rounded-lg text-white font-bold text-lg button-glow">
+                        Go to My Wardrobe
+                    </button>
+                </section>
+
+                <section id="occasion-section" class="hidden w-full space-y-6">
+                     <div class="space-y-2">
+                         <label for="occasion-input" class="block text-lg font-semibold text-slate-200">
+                            Describe the occasion
+                        </label>
+                        <input type="text" id="occasion-input" placeholder="e.g., a date, a casual day, a formal event" class="input-glass w-full p-3 rounded-lg text-slate-200 placeholder-slate-500">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-lg font-semibold text-slate-200 text-center">
+                            Number of Outfits
+                        </label>
+                        <div class="flex items-center justify-center space-x-4">
+                            <button id="decrease-outfits-btn" class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 font-bold text-xl transition flex items-center justify-center">-</button>
+                            <span id="outfit-count" class="text-xl font-bold text-white w-12 text-center">1</span>
+                            <button id="increase-outfits-btn" class="w-10 h-10 rounded-full bg-slate-700 hover:bg-slate-600 font-bold text-xl transition flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <button id="find-outfit-btn" class="w-full py-3 px-6 rounded-lg text-white font-bold text-lg button-glow">
+                        Pick My Outfit
+                    </button>
+                </section>
+        
+                <section id="result-section" class="hidden w-full text-center space-y-8">
+                    <div id="loading-message" class="flex flex-col items-center space-y-4">
+                        <div class="spinner"></div>
+                        <p class="text-xl font-medium text-slate-400">Creating the perfect outfits...</p>
+                    </div>
+        
+                    <div id="outfit-display" class="hidden flex flex-col items-center space-y-8">
+                        <h2 class="text-3xl font-extrabold text-white text-gradient">Your Outfit Suggestions</h2>
+                        <div id="outfits-container" class="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            </div>
+                    </div>
+                    
+                    <button id="start-over-btn" class="w-full py-3 px-6 rounded-lg bg-slate-700 text-slate-200 font-bold text-lg hover:bg-slate-600 transition duration-300">
+                        Start Over
+                    </button>
+                </section>
+            </div>
+        </div>
+
+        <div id="wardrobe-page" class="hidden container-wrapper">
+            <div class="card flex flex-col items-center space-y-8 max-w-6xl w-full">
+                <header class="w-full text-center">
+                    <h1 class="text-5xl font-extrabold text-white mb-2 text-gradient">My Wardrobe</h1>
+                    <p class="text-xl text-slate-400">Upload and manage your clothes.</p>
+                </header>
+
+                <section class="w-full space-y-2">
+                    <label class="block text-lg font-semibold text-slate-200">
+                        Add new items to your wardrobe
+                    </label>
+                    <input type="file" id="wardrobe-file-input" multiple accept="image/*" class="file-input-glass w-full p-3 rounded-lg text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:text-slate-300 hover:file:bg-slate-700 transition duration-300">
+                </section>
+
+                <div id="wardrobe-display" class="w-full space-y-8">
+                    <p id="wardrobe-placeholder" class="text-center text-slate-500">Your wardrobe is empty. Upload some clothes to get started!</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="tryon-page" class="hidden container-wrapper">
+            <div class="card flex flex-col items-center space-y-8 max-w-7xl w-full">
+                <header class="w-full text-center">
+                    <h1 class="text-5xl font-extrabold text-white mb-2 text-gradient">Virtual Try-On</h1>
+                    <p class="text-xl text-slate-400">See your outfit come to life.</p>
+                </header>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 w-full">
+                    <div class="flex flex-col items-center text-center space-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-[#00d9f5] to-[#005bea] text-white flex items-center justify-center font-bold">1</div>
+                            <h2 class="text-xl font-semibold text-slate-200">Your Photo</h2>
+                        </div>
+                        <div id="personImageContainer" class="image-container w-full h-64">
+                             <div id="personPlaceholder" class="flex flex-col items-center gap-2 text-slate-500">
+                                <i class="fa-solid fa-user-plus fa-2x"></i>
+                                <p class="text-sm">Upload a photo</p>
+                            </div>
+                            <img id="personPreview" class="hidden w-full h-full object-cover" alt="Person Preview">
+                        </div>
+                        <label for="personImage" class="cursor-pointer button-glow py-2 px-6 rounded-full font-semibold shadow-md hover:shadow-xl transition-all text-sm text-white">
+                            Choose Image
+                        </label>
+                        <input type="file" id="personImage" class="hidden" accept="image/*">
+                    </div>
+        
+                    <div class="flex flex-col items-center text-center space-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-[#00d9f5] to-[#005bea] text-white flex items-center justify-center font-bold">2</div>
+                            <h2 class="text-xl font-semibold text-slate-200">The Top</h2>
+                        </div>
+                        <div id="topImageContainer" class="image-container w-full h-64">
+                            <div id="topPlaceholder" class="flex flex-col items-center gap-2 text-slate-500">
+                               <i class="fa-solid fa-shirt fa-2x"></i>
+                                <p class="text-sm">Choose a top</p>
+                            </div>
+                            <img id="topPreview" class="hidden w-full h-full object-cover" alt="Top Preview">
+                        </div>
+                         <label for="topImage-tryon" class="cursor-pointer button-glow py-2 px-6 rounded-full font-semibold shadow-md hover:shadow-xl transition-all text-sm text-white">
+                            Choose Image
+                        </label>
+                        <input type="file" id="topImage-tryon" class="hidden" accept="image/*">
+                    </div>
+        
+                    <div id="bottom-selection-container" class="flex flex-col items-center text-center space-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-[#00d9f5] to-[#005bea] text-white flex items-center justify-center font-bold">3</div>
+                            <h2 class="text-xl font-semibold text-slate-200">The Bottom</h2>
+                        </div>
+                        <div id="bottomImageContainer" class="image-container w-full h-64">
+                            <div id="bottomPlaceholder" class="flex flex-col items-center gap-2 text-slate-500">
+                               <i class="fa-solid fa-person-military-pointing fa-2x"></i>
+                                <p class="text-sm">Choose a bottom</p>
+                            </div>
+                            <img id="bottomPreview" class="hidden w-full h-full object-cover" alt="Bottom Preview">
+                        </div>
+                        <label for="bottomImage-tryon" class="cursor-pointer button-glow py-2 px-6 rounded-full font-semibold shadow-md hover:shadow-xl transition-all text-sm text-white">
+                            Choose Image
+                        </label>
+                        <input type="file" id="bottomImage-tryon" class="hidden" accept="image/*">
+                    </div>
+                </div>
+
+                <div class="w-full flex flex-col items-center space-y-8 pt-8">
+                     <div class="w-full max-w-md flex items-center gap-4">
+                        <div class="h-px flex-grow bg-slate-700"></div>
+                         <i class="fa-solid fa-arrow-down fa-lg text-slate-500"></i>
+                        <div class="h-px flex-grow bg-slate-700"></div>
+                    </div>
+                    <div class="flex flex-col items-center text-center space-y-4 w-full max-w-sm">
+                         <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-[#00d9f5] to-[#005bea] text-white flex items-center justify-center font-bold">4</div>
+                            <h2 class="text-xl font-semibold text-slate-200">The Result</h2>
+                        </div>
+                        <div id="resultContainer" class="image-container w-full h-96">
+                            <div id="loadingSpinner" class="hidden spinner"></div>
+                             <div id="resultPlaceholder" class="flex flex-col items-center gap-2 text-slate-500">
+                                <i class="fa-solid fa-image fa-2x"></i>
+                                <p class="text-sm p-2">Your try-on will appear here</p>
+                            </div>
+                            <img id="resultPreview" class="hidden w-full h-full object-cover" alt="Result Preview">
+                        </div>
+                        <button id="runButton" class="w-full py-3 rounded-full text-lg font-bold text-white button-glow mt-2 disabled-button" disabled>
+                            Generate
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="message-modal" class="modal">
+        <div class="modal-content text-center">
+            <p id="modal-message" class="text-lg text-white mb-6"></p>
+            <button onclick="document.getElementById('message-modal').style.display='none';" class="py-2 px-8 button-glow text-white rounded-lg transition duration-300">OK</button>
+        </div>
+    </div>
+
+    <div id="wardrobe-selector-modal" class="modal">
+        <div class="modal-content !max-w-4xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="wardrobe-selector-title" class="text-2xl font-bold text-white">Select an item</h2>
+                <button id="close-wardrobe-selector" class="text-slate-400 hover:text-white text-4xl font-bold">&times;</button>
+            </div>
+            <div id="wardrobe-selector-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 max-h-[60vh] overflow-y-auto p-2">
+                </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- NEW: Spotlight Effect Script ---
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+
+        // --- App Logic ---
+        const apiKey = "AIzaSyCPUcLAetY9m0yb4DxYWNyonB89unXdHeU"; // PASTE YOUR GEMINI API KEY HERE
+        const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/';
+        
+        // --- Global State ---
+        let wardrobe = []; // This will store all categorized clothing items
+        let selectedTopItem = null;
+        let selectedBottomItem = null;
+        let numberOfOutfits = 1;
+        
+        // --- Page Elements ---
+        const stylistPage = document.getElementById('stylist-page');
+        const wardrobePage = document.getElementById('wardrobe-page');
+        const tryonPage = document.getElementById('tryon-page');
+        
+        // --- Nav Elements ---
+        const navBar = document.getElementById('nav-bar');
+        const navStylistBtn = document.getElementById('nav-stylist');
+        const navWardrobeBtn = document.getElementById('nav-wardrobe');
+        const navTryonBtn = document.getElementById('nav-tryon');
+
+        // --- Stylist Page Elements ---
+        const wardrobeCheckSection = document.getElementById('wardrobe-check');
+        const occasionSection = document.getElementById('occasion-section');
+        const goToWardrobeBtn = document.getElementById('go-to-wardrobe-btn');
+        const occasionInput = document.getElementById('occasion-input');
+        const findOutfitBtn = document.getElementById('find-outfit-btn');
+        const resultSection = document.getElementById('result-section');
+        const loadingMessage = document.getElementById('loading-message');
+        const outfitDisplay = document.getElementById('outfit-display');
+        const startOverBtn = document.getElementById('start-over-btn');
+        const decreaseOutfitsBtn = document.getElementById('decrease-outfits-btn');
+        const increaseOutfitsBtn = document.getElementById('increase-outfits-btn');
+        const outfitCount = document.getElementById('outfit-count');
+        const outfitsContainer = document.getElementById('outfits-container');
+
+
+        // --- Wardrobe Page Elements ---
+        const wardrobeFileInput = document.getElementById('wardrobe-file-input');
+        const wardrobeDisplay = document.getElementById('wardrobe-display');
+        const wardrobePlaceholder = document.getElementById('wardrobe-placeholder');
+        
+        // --- Try-On Page Elements ---
+        const personInput = document.getElementById('personImage');
+        const topInputTryon = document.getElementById('topImage-tryon');
+        const bottomInputTryon = document.getElementById('bottomImage-tryon');
+        const personPreview = document.getElementById('personPreview');
+        const topPreview = document.getElementById('topPreview');
+        const bottomPreview = document.getElementById('bottomPreview');
+        const personPlaceholder = document.getElementById('personPlaceholder');
+        const topPlaceholder = document.getElementById('topPlaceholder');
+        const bottomPlaceholder = document.getElementById('bottomPlaceholder');
+        const runButton = document.getElementById('runButton');
+        const resultPreview = document.getElementById('resultPreview');
+        const resultPlaceholder = document.getElementById('resultPlaceholder');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const bottomSelectionContainer = document.getElementById('bottom-selection-container');
+        let personFile = null, topFile = null, bottomFile = null;
+
+        // --- Wardrobe Selector Modal Elements ---
+        const wardrobeSelectorModal = document.getElementById('wardrobe-selector-modal');
+        const closeWardrobeSelectorBtn = document.getElementById('close-wardrobe-selector');
+        const wardrobeSelectorGrid = document.getElementById('wardrobe-selector-grid');
+        const wardrobeSelectorTitle = document.getElementById('wardrobe-selector-title');
+        const chooseTopBtn = document.querySelector('label[for="topImage-tryon"]');
+        const chooseBottomBtn = document.querySelector('label[for="bottomImage-tryon"]');
+
+
+        // --- Navigation Logic ---
+        function showPage(pageToShow) {
+            [stylistPage, wardrobePage, tryonPage].forEach(page => page.classList.add('hidden'));
+            pageToShow.classList.remove('hidden');
+
+            [navStylistBtn, navWardrobeBtn, navTryonBtn].forEach(btn => btn.classList.remove('active'));
+            if (pageToShow === stylistPage) {
+                navStylistBtn.classList.add('active');
+                updateStylistView();
+            } else if (pageToShow === wardrobePage) {
+                navWardrobeBtn.classList.add('active');
+            } else {
+                navTryonBtn.classList.add('active');
+            }
+        }
+
+        navStylistBtn.addEventListener('click', () => showPage(stylistPage));
+        navWardrobeBtn.addEventListener('click', () => showPage(wardrobePage));
+        navTryonBtn.addEventListener('click', () => showPage(tryonPage));
+        goToWardrobeBtn.addEventListener('click', () => showPage(wardrobePage));
+
+        // --- Fading Nav Bar Logic ---
+        let lastScrollY = window.scrollY;
+        window.addEventListener('scroll', () => {
+            if (tryonPage.classList.contains('hidden')) {
+                navBar.classList.remove('hidden');
+                return;
+            }
+            if (lastScrollY < window.scrollY && window.scrollY > 100) {
+                navBar.classList.add('hidden');
+            } else {
+                navBar.classList.remove('hidden');
+            }
+            lastScrollY = window.scrollY;
+        });
+
+
+        // --- Helper Functions ---
+        function showMessageBox(message) {
+            const modal = document.getElementById('message-modal');
+            const modalMessage = document.getElementById('modal-message');
+            modalMessage.textContent = message;
+            modal.style.display = 'flex';
+        }
+
+        // --- Wardrobe Logic ---
+        wardrobeFileInput.addEventListener('change', (event) => {
+            if (event.target.files.length === 0) return;
+        
+            Array.from(event.target.files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const imageDataUrl = e.target.result;
+                    const base64Data = imageDataUrl.split(',')[1];
+                    const mimeType = file.type;
+                    const itemId = crypto.randomUUID();
+
+                    const item = {
+                        id: itemId,
+                        fileName: file.name,
+                        base64Data,
+                        mimeType,
+                        dataUrl: imageDataUrl,
+                        file,
+                        metadata: null, // Placeholder for our metadata
+                    };
+                    
+                    addPlaceholderToWardrobe(item);
+                    generateAndStoreMetadata(item);
+                };
+                reader.readAsDataURL(file);
+            });
+            wardrobeFileInput.value = ''; // Reset input
+        });
+
+        function addPlaceholderToWardrobe(item) {
+            if(wardrobe.length === 0 && !document.querySelector('.wardrobe-category')){
+                 wardrobePlaceholder.classList.add('hidden');
+            }
+           
+            let tempCategoryDiv = document.getElementById('category-processing');
+            if (!tempCategoryDiv) {
+                tempCategoryDiv = createCategorySection('Processing...', 'category-processing');
+                wardrobeDisplay.appendChild(tempCategoryDiv);
+            }
+            
+            const grid = tempCategoryDiv.querySelector('.grid');
+            const previewContainer = document.createElement('div');
+            previewContainer.id = `preview-${item.id}`;
+            previewContainer.className = 'relative group w-full h-48 overflow-hidden rounded-xl shadow-md border border-white/10';
+            previewContainer.innerHTML = `
+                <img src="${item.dataUrl}" alt="${item.fileName}" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center">
+                   <div class="spinner preview-spinner"></div>
+                </div>
+            `;
+            grid.appendChild(previewContainer);
+        }
+
+        function renderWardrobe() {
+            wardrobeDisplay.innerHTML = ''; // Clear display
+            if (wardrobe.length === 0) {
+                 wardrobeDisplay.appendChild(wardrobePlaceholder);
+                 wardrobePlaceholder.classList.remove('hidden');
+                 return;
+            }
+            wardrobePlaceholder.classList.add('hidden');
+
+            const categories = wardrobe.reduce((acc, item) => {
+                const category = item.metadata?.category || 'Uncategorized';
+                if (!acc[category]) {
+                    acc[category] = [];
+                }
+                acc[category].push(item);
+                return acc;
+            }, {});
+
+            Object.keys(categories).sort().forEach(category => {
+                const categoryDiv = createCategorySection(category);
+                const grid = categoryDiv.querySelector('.grid');
+                categories[category].forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'relative group w-full h-48 overflow-hidden rounded-xl shadow-md border border-white/10';
+                    itemDiv.innerHTML = `<img src="${item.dataUrl}" alt="${item.fileName}" class="w-full h-full object-cover">`;
+                    grid.appendChild(itemDiv);
+                });
+                wardrobeDisplay.appendChild(categoryDiv);
+            });
+        }
+
+        function createCategorySection(name, id = `category-${name.toLowerCase().replace(/\s+/g, '-')}`) {
+            const section = document.createElement('div');
+            section.id = id;
+            section.className = 'w-full space-y-4 wardrobe-category';
+            section.innerHTML = `
+                <h2 class="text-2xl font-bold text-slate-200 capitalize">${name}</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+            `;
+            return section;
+        }
+
+        async function generateAndStoreMetadata(item) {
+            // ... (rest of the function is the same, no changes needed)
+            if (!apiKey) {
+                showMessageBox("Please enter your Gemini API key in the script.");
+                const placeholderToRemove = document.getElementById(`preview-${item.id}`);
+                if (placeholderToRemove) {
+                    placeholderToRemove.remove();
+                }
+                return;
+            }
+            const metadataPrompt = `
+            Analyze the clothing item in the image and describe it. Your response MUST be a valid JSON object with the following structure:
+            {
+                "category": "The category of clothing. Examples: top, bottom, one-piece, outerwear, accessory, footwear.",
+                "type": "The specific type of clothing. Examples: t-shirt, jeans, dress, jacket, scarf, sneakers.",
+                "color": "The primary color or 'multi-color'.",
+                "pattern": "The pattern of the clothing. Examples: solid, striped, floral, plaid, graphic.",
+                "style": "The style of the clothing. Examples: casual, formal, sporty, bohemian, minimalist."
+            }
+            Provide the JSON object directly, without any additional text or markdown.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: metadataPrompt }, { inlineData: { mimeType: item.mimeType, data: item.base64Data }}] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "category": { "type": "STRING" },
+                            "type": { "type": "STRING" },
+                            "color": { "type": "STRING" },
+                            "pattern": { "type": "STRING" },
+                            "style": { "type": "STRING" }
+                        },
+                        required: ["category", "type", "color", "pattern", "style"]
+                    }
+                }
+            };
+            
+            try {
+                const response = await fetch(`${baseUrl}gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    const errorDetails = await response.json().catch(() => ({'error': {'message': 'Could not parse error JSON.'}}));
+                    throw new Error(`API error: ${response.status}. ${errorDetails.error?.message || 'Unknown error.'}`);
+                }
+                
+                const result = await response.json();
+                const jsonString = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                item.metadata = JSON.parse(jsonString);
+                
+                wardrobe.push(item);
+            } catch (error) {
+                console.error(`Failed to generate metadata for ${item.fileName}:`, error);
+                item.metadata = { category: 'Uncategorized' };
+                wardrobe.push(item);
+            } finally {
+                const placeholderToRemove = document.getElementById(`preview-${item.id}`);
+                if (placeholderToRemove) placeholderToRemove.remove();
+                
+                const processingCategory = document.getElementById('category-processing');
+                if (processingCategory && !processingCategory.querySelector('.grid').hasChildNodes()) {
+                    processingCategory.remove();
+                }
+                renderWardrobe();
+            }
+        }
+
+        // --- Stylist Logic ---
+        function updateStylistView() {
+            if (wardrobe.length === 0) {
+                wardrobeCheckSection.classList.remove('hidden');
+                occasionSection.classList.add('hidden');
+                resultSection.classList.add('hidden');
+            } else {
+                wardrobeCheckSection.classList.add('hidden');
+                occasionSection.classList.remove('hidden');
+                resultSection.classList.add('hidden');
+            }
+        }
+        
+        decreaseOutfitsBtn.addEventListener('click', () => {
+            if (numberOfOutfits > 1) {
+                numberOfOutfits--;
+                outfitCount.textContent = numberOfOutfits;
+            }
+        });
+
+        increaseOutfitsBtn.addEventListener('click', () => {
+            if (numberOfOutfits < 6) { // Max 6 outfits
+                numberOfOutfits++;
+                outfitCount.textContent = numberOfOutfits;
+            }
+        });
+
+        findOutfitBtn.addEventListener('click', async () => {
+             if (!apiKey) {
+                showMessageBox("Please enter your Gemini API key in the script to find an outfit.");
+                return;
+            }
+            const occasion = occasionInput.value.trim();
+            if (wardrobe.length < 2) {
+                showMessageBox('You need at least two items in your wardrobe to get an outfit suggestion.');
+                return;
+            }
+            if (!occasion) {
+                showMessageBox('Please describe the occasion.');
+                return;
+            }
+        
+            occasionSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            loadingMessage.classList.remove('hidden');
+            outfitDisplay.classList.add('hidden');
+            let outfitsFound = false;
+        
+            try {
+                const wardrobeMetadata = wardrobe.map(item => ({ id: item.id, ...item.metadata }));
+                
+                const selectionPrompt = `
+                You are a world-class fashion stylist. I need an outfit for the following occasion: "${occasion}".
+                My available wardrobe is provided as a JSON array of objects.
+                Please generate ${numberOfOutfits} distinct outfit combinations.
+                Wardrobe:
+                ${JSON.stringify(wardrobeMetadata, null, 2)}
+                
+                Your response MUST be a valid JSON object containing a single key "outfits" which is an array of outfit objects. Each outfit object must have this exact structure:
+                {
+                    "selectedTopId": "the ID of the best top",
+                    "selectedBottomId": "the ID of the best bottom",
+                    "reasoning": "A brief, one-sentence explanation for your choice."
+                }
+                Ensure the number of outfits in the array is exactly ${numberOfOutfits}.
+                `;
+
+                const payload = {
+                    contents: [{ parts: [{ text: selectionPrompt }] }],
+                     generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                           type: "OBJECT",
+                            properties: {
+                                "outfits": {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            "selectedTopId": { "type": "STRING" },
+                                            "selectedBottomId": { "type": "STRING" },
+                                            "reasoning": { "type": "STRING" }
+                                        },
+                                        required: ["selectedTopId", "selectedBottomId", "reasoning"]
+                                    }
+                                }
+                            },
+                            required: ["outfits"]
+                        }
+                    }
+                };
+        
+                const response = await fetch(`${baseUrl}gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+        
+                if (!response.ok) throw new Error(await response.text());
+                
+                const result = await response.json();
+                const jsonString = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                const resultData = JSON.parse(jsonString);
+                const finalOutfits = resultData.outfits;
+        
+                if (finalOutfits && finalOutfits.length > 0) {
+                    renderOutfits(finalOutfits);
+                    outfitsFound = true;
+                } else {
+                    throw new Error("AI did not return any valid outfits.");
+                }
+        
+            } catch (error) {
+                console.error('Error fetching outfit:', error);
+                showMessageBox(`Failed to get outfits. Please try again. Error: ${error.message}`);
+                updateStylistView();
+                return;
+            } finally {
+                loadingMessage.classList.add('hidden');
+                if (outfitsFound) {
+                    outfitDisplay.classList.remove('hidden');
+                }
+            }
+        });
+        
+        function renderOutfits(outfits) {
+            outfitsContainer.innerHTML = ''; // Clear previous results
+            outfits.forEach(outfit => {
+                const top = wardrobe.find(item => item.id === outfit.selectedTopId);
+                const bottom = wardrobe.find(item => item.id === outfit.selectedBottomId);
+
+                if (top && bottom) {
+                    const outfitCard = document.createElement('div');
+                    outfitCard.className = 'flex flex-col items-center space-y-4 bg-black/20 p-4 rounded-xl border border-white/10';
+                    outfitCard.innerHTML = `
+                        <div class="flex items-center justify-center space-x-4">
+                            <img src="${top.dataUrl}" alt="Selected Top" class="w-24 h-24 object-cover rounded-lg border-2 border-white/10">
+                            <div class="text-2xl text-slate-500 font-bold">+</div>
+                            <img src="${bottom.dataUrl}" alt="Selected Bottom" class="w-24 h-24 object-cover rounded-lg border-2 border-white/10">
+                        </div>
+                        <p class="text-sm text-slate-400 italic text-center h-12">${outfit.reasoning}</p>
+                        <button class="w-full py-2 px-4 rounded-lg text-white font-bold text-sm button-glow try-on-btn" data-top-id="${top.id}" data-bottom-id="${bottom.id}">
+                            Try On This Outfit
+                        </button>
+                    `;
+                    outfitsContainer.appendChild(outfitCard);
+                }
+            });
+        }
+        
+        outfitsContainer.addEventListener('click', (e) => {
+            if (e.target && e.target.classList.contains('try-on-btn')) {
+                const topId = e.target.dataset.topId;
+                const bottomId = e.target.dataset.bottomId;
+
+                const topToTry = wardrobe.find(item => item.id === topId);
+                const bottomToTry = wardrobe.find(item => item.id === bottomId);
+
+                if (topToTry && bottomToTry) {
+                    topFile = topToTry.file;
+                    bottomFile = bottomToTry.file;
+                    topPreview.src = topToTry.dataUrl;
+                    bottomPreview.src = bottomToTry.dataUrl;
+                    topPreview.classList.remove('hidden');
+                    bottomPreview.classList.remove('hidden');
+                    topPlaceholder.style.display = 'none';
+                    bottomPlaceholder.style.display = 'none';
+                    showPage(tryonPage);
+                    checkTryonReadiness();
+                } else {
+                    showMessageBox("Could not find the selected items to try on.");
+                }
+            }
+        });
+
+        startOverBtn.addEventListener('click', () => {
+            occasionInput.value = '';
+            updateStylistView();
+        });
+        
+        // --- Wardrobe Selector Modal Logic ---
+        function openWardrobeSelector(itemType) {
+            if (wardrobe.length === 0) {
+                showMessageBox("Your wardrobe is empty. Please add some clothes in the 'My Wardrobe' section first.");
+                return;
+            }
+
+            wardrobeSelectorGrid.innerHTML = ''; // Clear previous items
+            let itemsToShow = [];
+            
+            if (itemType === 'top') {
+                wardrobeSelectorTitle.textContent = 'Select a Top';
+                itemsToShow = wardrobe.filter(item => ['top', 'one-piece', 'outerwear'].includes(item.metadata?.category));
+            } else { // itemType === 'bottom'
+                wardrobeSelectorTitle.textContent = 'Select a Bottom';
+                itemsToShow = wardrobe.filter(item => item.metadata?.category === 'bottom');
+            }
+
+            if (itemsToShow.length === 0) {
+                showMessageBox(`You have no items categorized as '${itemType}' in your wardrobe.`);
+                return;
+            }
+
+            itemsToShow.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'wardrobe-item';
+                itemDiv.innerHTML = `<img src="${item.dataUrl}" alt="${item.fileName}" class="w-full h-full object-cover">`;
+                
+                itemDiv.addEventListener('click', () => {
+                    if (itemType === 'top') {
+                        selectedTopItem = item;
+                        topFile = item.file; 
+                        topPreview.src = item.dataUrl;
+                        topPreview.classList.remove('hidden');
+                        topPlaceholder.style.display = 'none';
+
+                        if (item.metadata?.category === 'one-piece') {
+                            selectedBottomItem = null;
+                            bottomFile = null;
+                            bottomPreview.src = '';
+                            bottomPreview.classList.add('hidden');
+                            bottomPlaceholder.style.display = 'flex';
+                            bottomSelectionContainer.classList.add('disabled');
+                        } else {
+                            bottomSelectionContainer.classList.remove('disabled');
+                        }
+                    } else {
+                        selectedBottomItem = item;
+                        bottomFile = item.file;
+                        bottomPreview.src = item.dataUrl;
+                        bottomPreview.classList.remove('hidden');
+                        bottomPlaceholder.style.display = 'none';
+                    }
+                    closeWardrobeSelectorModal();
+                    checkTryonReadiness();
+                });
+                
+                wardrobeSelectorGrid.appendChild(itemDiv);
+            });
+
+            wardrobeSelectorModal.style.display = 'flex';
+        }
+
+        function closeWardrobeSelectorModal() {
+            wardrobeSelectorModal.style.display = 'none';
+        }
+
+        chooseTopBtn.addEventListener('click', (e) => {
+            e.preventDefault(); 
+            openWardrobeSelector('top');
+        });
+
+        chooseBottomBtn.addEventListener('click', (e) => {
+            e.preventDefault(); 
+            openWardrobeSelector('bottom');
+        });
+
+        closeWardrobeSelectorBtn.addEventListener('click', closeWardrobeSelectorModal);
+
+
+        // --- Virtual Try-On Logic ---
+        function checkTryonReadiness() {
+            const isOnePieceSelected = selectedTopItem && selectedTopItem.metadata?.category === 'one-piece';
+            const isTopAndBottomSelected = (topFile || selectedTopItem) && !isOnePieceSelected && (bottomFile || selectedBottomItem);
+
+            if (personFile && (isOnePieceSelected || isTopAndBottomSelected)) {
+                runButton.disabled = false;
+                runButton.classList.remove('disabled-button');
+                runButton.textContent = 'Generate';
+            } else {
+                runButton.disabled = true;
+                runButton.classList.add('disabled-button');
+                runButton.textContent = 'Complete selection';
+            }
+        }
+        
+        async function readImageAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        personInput.addEventListener('change', e => {
+            personFile = e.target.files[0];
+            if (personFile) {
+                personPreview.src = URL.createObjectURL(personFile);
+                personPreview.classList.remove('hidden');
+                personPlaceholder.style.display = 'none';
+            } else {
+                personFile = null;
+                personPreview.src = '';
+                personPreview.classList.add('hidden');
+                personPlaceholder.style.display = 'flex';
+            }
+            checkTryonReadiness();
+        });
+        
+        // Hide the original file inputs as they are replaced by the modal functionality
+        topInputTryon.style.display = 'none';
+        bottomInputTryon.style.display = 'none';
+        
+        runButton.addEventListener('click', async () => {
+            const isOnePieceSelected = selectedTopItem && selectedTopItem.metadata?.category === 'one-piece';
+            if (!personFile || !(isOnePieceSelected || ((topFile || selectedTopItem) && (bottomFile || selectedBottomItem)))) return;
+
+            if (!apiKey) {
+                showMessageBox("Please enter your Gemini API key to generate the try-on.");
+                return;
+            }
+            
+            runButton.disabled = true;
+            runButton.textContent = 'Generating...';
+            resultPlaceholder.style.display = 'none';
+            resultPreview.classList.add('hidden');
+            loadingSpinner.classList.remove('hidden');
+
+            try {
+                const personBase64 = await readImageAsBase64(personFile);
+                const topBase64 = topFile ? await readImageAsBase64(topFile) : selectedTopItem.base64Data;
+                const topMimeType = topFile ? topFile.type : selectedTopItem.mimeType;
+                
+                let payload;
+
+                if (isOnePieceSelected) {
+                    payload = {
+                        contents: [{ parts: [
+                            { text: "Make the person in the first image wear the one-piece garment from the second image." },
+                            { inlineData: { mimeType: personFile.type, data: personBase64 } },
+                            { inlineData: { mimeType: topMimeType, data: topBase64 } }
+                        ] }],
+                        generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+                    };
+                } else {
+                    const bottomBase64 = bottomFile ? await readImageAsBase64(bottomFile) : selectedBottomItem.base64Data;
+                    const bottomMimeType = bottomFile ? bottomFile.type : selectedBottomItem.mimeType;
+                    payload = {
+                        contents: [{ parts: [
+                            { text: "Make the person in the first image wear the top from the second image and the bottom from the third image." },
+                            { inlineData: { mimeType: personFile.type, data: personBase64 } },
+                            { inlineData: { mimeType: topMimeType, data: topBase64 } },
+                            { inlineData: { mimeType: bottomMimeType, data: bottomBase64 } }
+                        ] }],
+                        generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+                    };
+                }
+
+                const response = await fetch(`${baseUrl}gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: { message: `API call failed: ${response.status}` } }));
+                    throw new Error(errorData.error.message);
+                }
+                const result = await response.json();
+                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                if (base64Data) {
+                    resultPreview.src = `data:image/png;base64,${base64Data}`;
+                    resultPreview.classList.remove('hidden');
+                    runButton.textContent = 'Generate';
+                    runButton.disabled = false;
+                } else {
+                    resultPlaceholder.textContent = 'Failed to generate image.';
+                    resultPlaceholder.style.display = 'flex';
+                    runButton.textContent = 'Try Again';
+                    runButton.disabled = false;
+                }
+            } catch (error) {
+                console.error('Error generating image:', error);
+                resultPlaceholder.textContent = `Error: ${error.message}`;
+                resultPlaceholder.style.display = 'flex';
+                runButton.textContent = 'Try Again';
+                runButton.disabled = false;
+            } finally {
+                loadingSpinner.classList.add('hidden');
+            }
+        });
+        
+        // --- Initial Load ---
+        window.onload = () => {
+            showPage(stylistPage);
+            checkTryonReadiness();
+        };
+
+    </script>
+</body>
+</html>
