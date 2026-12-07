@@ -1,6 +1,9 @@
-# Igone dependency directories
+# dependencies
 node_modules/
 
-# misc
+# secrets
 .env
-package-lock.json
+
+# local AI assistant notes
+CLAUDE.md
+
