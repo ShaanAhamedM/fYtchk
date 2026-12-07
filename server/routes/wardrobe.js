@@ -22,7 +22,7 @@ const storage = new CloudinaryStorage({
     },
 });
 const upload = multer({ storage: storage });
-const genAI = new GoogleGenerativeAI(process.env.API_KEY);
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 // --- API Routes ---
 

@@ -1,5 +1,4 @@
 const jwt = require('jsonwebtoken');
-require('dotenv').config();
 
 // This function acts as a bouncer for our protected routes
 module.exports = function(req, res, next) {
