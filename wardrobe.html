@@ -153,8 +153,8 @@
             transition: opacity 0.3s, transform 0.3s;
             display: flex;
             align-items: center;
-            width: 500px;
-            max-width: 90%;
+            width: 560px;
+            max-width: 95%;
         }
         .nav-button {
             padding: 0.5rem 1.5rem;
@@ -165,7 +165,10 @@
             transition: background 0.3s, color 0.3s;
             flex: 1;
             text-align: center;
+            white-space: nowrap;
         }
+        #nav-logout { flex: 0; padding: 0.5rem 1rem; color: #94a3b8; }
+        #nav-logout:hover { color: #F2F4F3; }
         .nav-button.active {
             background: linear-gradient(to right, #00d9f5, #005bea);
             color: white;
@@ -231,8 +234,20 @@
             box-shadow: none;
         }
 
+        /* --- Wardrobe item delete button (shows on hover; first click asks, second click deletes) --- */
+        .delete-btn {
+            position: absolute; top: 0.5rem; right: 0.5rem;
+            padding: 0.25rem 0.6rem; border-radius: 999px;
+            background: rgba(10, 9, 8, 0.75); color: #F2F4F3; font-size: 0.8rem; font-weight: 600;
+            opacity: 0; transition: opacity 0.2s, background 0.2s;
+        }
+        .group:hover .delete-btn, .delete-btn.confirming { opacity: 1; }
+        .delete-btn.confirming { background: #dc2626; }
+
         /* --- Wardrobe Selector Modal --- */
+        #wardrobe-selector-modal .modal-content { width: 56rem; }
         #wardrobe-selector-grid .wardrobe-item {
+            aspect-ratio: 1 / 1;
             cursor: pointer;
             border-radius: 0.75rem;
             overflow: hidden;
@@ -257,6 +272,7 @@
         <button id="nav-stylist" class="nav-button active">Stylist</button>
         <button id="nav-wardrobe" class="nav-button">My Wardrobe</button>
         <button id="nav-tryon" class="nav-button">Virtual Try-On</button>
+        <button id="nav-logout" class="nav-button" title="Log out"><i class="fa-solid fa-right-from-bracket"></i></button>
     </nav>
 
     <div id="main-container" class="container-wrapper pt-32">
@@ -457,29 +473,54 @@
             });
         });
 
-        // --- App Logic ---
-        // All AI requests go to OUR server (server/routes/ai.js), which holds the Gemini key.
+        // --- Server Connection ---
+        // The browser only talks to OUR server (server/), which holds every secret.
         const SERVER_URL = 'http://localhost:5000';
 
-        // Sends JSON to our server and returns its JSON reply. Throws with the server's message if it fails.
-        async function postToServer(path, body) {
+        // The login token that index.html saved. No token = not logged in → back to the login page.
+        const token = localStorage.getItem('fytchk-token');
+        if (!token) window.location.replace('./index.html');
+
+        function logout() {
+            localStorage.removeItem('fytchk-token');
+            window.location.replace('./index.html');
+        }
+
+        // Sends a request to our server with your login token and returns its JSON reply.
+        // Throws with the server's message if it fails. An expired or invalid token (401) logs you out.
+        async function callServer(method, path, body) {
             let response;
             try {
                 response = await fetch(`${SERVER_URL}${path}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body),
+                    method,
+                    headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+                    body: body ? JSON.stringify(body) : undefined,
                 });
             } catch {
                 throw new Error('Cannot reach the server. Is it running? (cd server && node index.js)');
             }
+            if (response.status === 401) logout();
             const data = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(data.msg || `Server error (${response.status})`);
             return data;
         }
+        const getFromServer = (path) => callServer('GET', path);
+        const postToServer = (path, body) => callServer('POST', path, body);
+        const deleteFromServer = (path) => callServer('DELETE', path);
+
+        // Makes text safe to put inside HTML (AI-written text could otherwise contain HTML tags).
+        function escapeHtml(text) {
+            const replacements = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+            return String(text ?? '').replace(/[&<>"']/g, ch => replacements[ch]);
+        }
+
+        // Turns a saved item from the server into the shape this page uses.
+        function toWardrobeItem({ id, imageUrl, category, type, color, pattern, style }) {
+            return { id: String(id), imageUrl, metadata: { category, type, color, pattern, style } };
+        }
 
         // --- Global State ---
-        let wardrobe = []; // This will store all categorized clothing items
+        let wardrobe = []; // Your clothes, loaded from the server on start: [{ id, imageUrl, metadata }]
         let selectedTopItem = null;
         let selectedBottomItem = null;
         let numberOfOutfits = 1;
@@ -518,8 +559,6 @@
         
         // --- Try-On Page Elements ---
         const personInput = document.getElementById('personImage');
-        const topInputTryon = document.getElementById('topImage-tryon');
-        const bottomInputTryon = document.getElementById('bottomImage-tryon');
         const personPreview = document.getElementById('personPreview');
         const topPreview = document.getElementById('topPreview');
         const bottomPreview = document.getElementById('bottomPreview');
@@ -531,7 +570,7 @@
         const resultPlaceholder = document.getElementById('resultPlaceholder');
         const loadingSpinner = document.getElementById('loadingSpinner');
         const bottomSelectionContainer = document.getElementById('bottom-selection-container');
-        let personFile = null, topFile = null, bottomFile = null;
+        let personImage = null; // your photo for try-on as { data, mimeType } (only used for try-on, never saved)
 
         // --- Wardrobe Selector Modal Elements ---
         const wardrobeSelectorModal = document.getElementById('wardrobe-selector-modal');
@@ -561,6 +600,7 @@
         navStylistBtn.addEventListener('click', () => showPage(stylistPage));
         navWardrobeBtn.addEventListener('click', () => showPage(wardrobePage));
         navTryonBtn.addEventListener('click', () => showPage(tryonPage));
+        document.getElementById('nav-logout').addEventListener('click', logout);
         goToWardrobeBtn.addEventListener('click', () => showPage(wardrobePage));
 
         // --- Fading Nav Bar Logic ---
@@ -594,30 +634,22 @@
             Array.from(event.target.files).forEach(file => {
                 const reader = new FileReader();
                 reader.onload = (e) => {
-                    const imageDataUrl = e.target.result;
-                    const base64Data = imageDataUrl.split(',')[1];
-                    const mimeType = file.type;
-                    const itemId = crypto.randomUUID();
-
-                    const item = {
-                        id: itemId,
+                    const upload = {
+                        tempId: crypto.randomUUID(),            // only for the "Processing..." placeholder
                         fileName: file.name,
-                        base64Data,
-                        mimeType,
-                        dataUrl: imageDataUrl,
-                        file,
-                        metadata: null, // Placeholder for our metadata
+                        previewUrl: e.target.result,            // shown while it uploads
+                        base64Data: e.target.result.split(',')[1],
+                        mimeType: file.type,
                     };
-                    
-                    addPlaceholderToWardrobe(item);
-                    generateAndStoreMetadata(item);
+                    addPlaceholderToWardrobe(upload);
+                    saveToWardrobe(upload);
                 };
                 reader.readAsDataURL(file);
             });
             wardrobeFileInput.value = ''; // Reset input
         });
 
-        function addPlaceholderToWardrobe(item) {
+        function addPlaceholderToWardrobe(upload) {
             if(wardrobe.length === 0 && !document.querySelector('.wardrobe-category')){
                  wardrobePlaceholder.classList.add('hidden');
             }
@@ -630,10 +662,10 @@
             
             const grid = tempCategoryDiv.querySelector('.grid');
             const previewContainer = document.createElement('div');
-            previewContainer.id = `preview-${item.id}`;
+            previewContainer.id = `preview-${upload.tempId}`;
             previewContainer.className = 'relative group w-full h-48 overflow-hidden rounded-xl shadow-md border border-white/10';
             previewContainer.innerHTML = `
-                <img src="${item.dataUrl}" alt="${item.fileName}" class="w-full h-full object-cover">
+                <img src="${upload.previewUrl}" alt="${escapeHtml(upload.fileName)}" class="w-full h-full object-cover">
                 <div class="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center">
                    <div class="spinner preview-spinner"></div>
                 </div>
@@ -665,11 +697,35 @@
                 categories[category].forEach(item => {
                     const itemDiv = document.createElement('div');
                     itemDiv.className = 'relative group w-full h-48 overflow-hidden rounded-xl shadow-md border border-white/10';
-                    itemDiv.innerHTML = `<img src="${item.dataUrl}" alt="${item.fileName}" class="w-full h-full object-cover">`;
+                    itemDiv.innerHTML = `
+                        <img src="${item.imageUrl}" alt="${escapeHtml(item.metadata.type || 'clothing item')}" class="w-full h-full object-cover">
+                        <button class="delete-btn" title="Remove from wardrobe">✕</button>`;
+                    itemDiv.querySelector('.delete-btn').addEventListener('click', (e) => deleteItem(item, e.currentTarget));
                     grid.appendChild(itemDiv);
                 });
                 wardrobeDisplay.appendChild(categoryDiv);
             });
+        }
+
+        // Removes one item (server/routes/wardrobe.js → DELETE /api/wardrobe/:id).
+        // First click turns the button into "Delete?", a second click within 3 seconds deletes.
+        async function deleteItem(item, button) {
+            if (!button.classList.contains('confirming')) {
+                button.classList.add('confirming');
+                button.textContent = 'Delete?';
+                setTimeout(() => { button.classList.remove('confirming'); button.textContent = '✕'; }, 3000);
+                return;
+            }
+            try {
+                await deleteFromServer(`/api/wardrobe/${item.id}`);
+                wardrobe = wardrobe.filter(i => i.id !== item.id);
+                // If it was picked for try-on, un-pick it
+                if (selectedTopItem?.id === item.id) clearTryonSelection('top');
+                if (selectedBottomItem?.id === item.id) clearTryonSelection('bottom');
+                renderWardrobe();
+            } catch (error) {
+                showMessageBox(`Couldn't delete it: ${error.message}`);
+            }
         }
 
         function createCategorySection(name, id = `category-${name.toLowerCase().replace(/\s+/g, '-')}`) {
@@ -677,27 +733,27 @@
             section.id = id;
             section.className = 'w-full space-y-4 wardrobe-category';
             section.innerHTML = `
-                <h2 class="text-2xl font-bold text-slate-200 capitalize">${name}</h2>
+                <h2 class="text-2xl font-bold text-slate-200 capitalize">${escapeHtml(name)}</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
             `;
             return section;
         }
 
-        // Asks the server to tag one photo (server/routes/ai.js → POST /api/ai/tag).
-        async function generateAndStoreMetadata(item) {
+        // Saves one photo to your wardrobe (server/routes/wardrobe.js → POST /api/wardrobe).
+        // The server stores the photo on Cloudinary, tags it with Gemini and saves it in the database.
+        async function saveToWardrobe(upload) {
             try {
-                item.metadata = await postToServer('/api/ai/tag', {
-                    imageBase64: item.base64Data,
-                    mimeType: item.mimeType,
+                const { item, warning } = await postToServer('/api/wardrobe', {
+                    imageBase64: upload.base64Data,
+                    mimeType: upload.mimeType,
                 });
-                wardrobe.push(item);
+                wardrobe.unshift(toWardrobeItem(item)); // newest first, same order as the server
+                if (warning) showMessageBox(`${upload.fileName}: ${warning}`);
             } catch (error) {
-                console.error(`Failed to generate metadata for ${item.fileName}:`, error);
-                showMessageBox(`Couldn't tag ${item.fileName}: ${error.message}`);
-                item.metadata = { category: 'Uncategorized' };
-                wardrobe.push(item);
+                console.error(`Failed to save ${upload.fileName}:`, error);
+                showMessageBox(`Couldn't save ${upload.fileName}: ${error.message}`);
             } finally {
-                const placeholderToRemove = document.getElementById(`preview-${item.id}`);
+                const placeholderToRemove = document.getElementById(`preview-${upload.tempId}`);
                 if (placeholderToRemove) placeholderToRemove.remove();
                 
                 const processingCategory = document.getElementById('category-processing');
@@ -753,12 +809,10 @@
             let outfitsFound = false;
         
             try {
-                // Only the tags go to the server, not the photos (server/routes/ai.js → POST /api/ai/stylist)
-                const wardrobeMetadata = wardrobe.map(item => ({ id: item.id, ...item.metadata }));
+                // The server reads your saved wardrobe itself (server/routes/ai.js → POST /api/ai/stylist)
                 const { outfits: finalOutfits } = await postToServer('/api/ai/stylist', {
                     occasion,
                     count: numberOfOutfits,
-                    wardrobe: wardrobeMetadata,
                 });
         
                 if (finalOutfits && finalOutfits.length > 0) {
@@ -785,50 +839,37 @@
             outfitsContainer.innerHTML = ''; // Clear previous results
             outfits.forEach(outfit => {
                 const top = wardrobe.find(item => item.id === outfit.selectedTopId);
-                const bottom = wardrobe.find(item => item.id === outfit.selectedBottomId);
+                const bottom = wardrobe.find(item => item.id === outfit.selectedBottomId); // none for a one-piece
+                if (!top) return;
 
-                if (top && bottom) {
-                    const outfitCard = document.createElement('div');
-                    outfitCard.className = 'flex flex-col items-center space-y-4 bg-black/20 p-4 rounded-xl border border-white/10';
-                    outfitCard.innerHTML = `
-                        <div class="flex items-center justify-center space-x-4">
-                            <img src="${top.dataUrl}" alt="Selected Top" class="w-24 h-24 object-cover rounded-lg border-2 border-white/10">
+                const bottomHtml = bottom ? `
                             <div class="text-2xl text-slate-500 font-bold">+</div>
-                            <img src="${bottom.dataUrl}" alt="Selected Bottom" class="w-24 h-24 object-cover rounded-lg border-2 border-white/10">
+                            <img src="${bottom.imageUrl}" alt="Selected Bottom" class="w-24 h-24 object-cover rounded-lg border-2 border-white/10">` : '';
+                const outfitCard = document.createElement('div');
+                outfitCard.className = 'flex flex-col items-center space-y-4 bg-black/20 p-4 rounded-xl border border-white/10';
+                outfitCard.innerHTML = `
+                        <div class="flex items-center justify-center space-x-4">
+                            <img src="${top.imageUrl}" alt="Selected Top" class="w-24 h-24 object-cover rounded-lg border-2 border-white/10">${bottomHtml}
                         </div>
-                        <p class="text-sm text-slate-400 italic text-center h-12">${outfit.reasoning}</p>
-                        <button class="w-full py-2 px-4 rounded-lg text-white font-bold text-sm button-glow try-on-btn" data-top-id="${top.id}" data-bottom-id="${bottom.id}">
+                        <p class="text-sm text-slate-400 italic text-center h-12">${escapeHtml(outfit.reasoning)}</p>
+                        <button class="w-full py-2 px-4 rounded-lg text-white font-bold text-sm button-glow try-on-btn" data-top-id="${top.id}" data-bottom-id="${bottom?.id ?? ''}">
                             Try On This Outfit
                         </button>
                     `;
-                    outfitsContainer.appendChild(outfitCard);
-                }
+                outfitsContainer.appendChild(outfitCard);
             });
         }
-        
+
+        // "Try On This Outfit": fill in the Try-On page with this outfit and go there.
         outfitsContainer.addEventListener('click', (e) => {
-            if (e.target && e.target.classList.contains('try-on-btn')) {
-                const topId = e.target.dataset.topId;
-                const bottomId = e.target.dataset.bottomId;
+            if (!e.target.classList.contains('try-on-btn')) return;
+            const top = wardrobe.find(item => item.id === e.target.dataset.topId);
+            const bottom = wardrobe.find(item => item.id === e.target.dataset.bottomId);
+            if (!top) return showMessageBox('Could not find the selected items to try on.');
 
-                const topToTry = wardrobe.find(item => item.id === topId);
-                const bottomToTry = wardrobe.find(item => item.id === bottomId);
-
-                if (topToTry && bottomToTry) {
-                    topFile = topToTry.file;
-                    bottomFile = bottomToTry.file;
-                    topPreview.src = topToTry.dataUrl;
-                    bottomPreview.src = bottomToTry.dataUrl;
-                    topPreview.classList.remove('hidden');
-                    bottomPreview.classList.remove('hidden');
-                    topPlaceholder.style.display = 'none';
-                    bottomPlaceholder.style.display = 'none';
-                    showPage(tryonPage);
-                    checkTryonReadiness();
-                } else {
-                    showMessageBox("Could not find the selected items to try on.");
-                }
-            }
+            selectTryonItem('top', top);
+            if (bottom) selectTryonItem('bottom', bottom);
+            showPage(tryonPage);
         });
 
         startOverBtn.addEventListener('click', () => {
@@ -862,35 +903,11 @@
             itemsToShow.forEach(item => {
                 const itemDiv = document.createElement('div');
                 itemDiv.className = 'wardrobe-item';
-                itemDiv.innerHTML = `<img src="${item.dataUrl}" alt="${item.fileName}" class="w-full h-full object-cover">`;
-                
-                itemDiv.addEventListener('click', () => {
-                    if (itemType === 'top') {
-                        selectedTopItem = item;
-                        topFile = item.file; 
-                        topPreview.src = item.dataUrl;
-                        topPreview.classList.remove('hidden');
-                        topPlaceholder.style.display = 'none';
+                itemDiv.innerHTML = `<img src="${item.imageUrl}" alt="${escapeHtml(item.metadata.type || 'clothing item')}" class="w-full h-full object-cover">`;
 
-                        if (item.metadata?.category === 'one-piece') {
-                            selectedBottomItem = null;
-                            bottomFile = null;
-                            bottomPreview.src = '';
-                            bottomPreview.classList.add('hidden');
-                            bottomPlaceholder.style.display = 'flex';
-                            bottomSelectionContainer.classList.add('disabled');
-                        } else {
-                            bottomSelectionContainer.classList.remove('disabled');
-                        }
-                    } else {
-                        selectedBottomItem = item;
-                        bottomFile = item.file;
-                        bottomPreview.src = item.dataUrl;
-                        bottomPreview.classList.remove('hidden');
-                        bottomPlaceholder.style.display = 'none';
-                    }
+                itemDiv.addEventListener('click', () => {
+                    selectTryonItem(itemType, item);
                     closeWardrobeSelectorModal();
-                    checkTryonReadiness();
                 });
                 
                 wardrobeSelectorGrid.appendChild(itemDiv);
@@ -917,11 +934,47 @@
 
 
         // --- Virtual Try-On Logic ---
+        // Puts a wardrobe item into the Top or Bottom slot. Picking a one-piece as the top disables the Bottom slot.
+        function selectTryonItem(slot, item) {
+            if (slot === 'top') {
+                selectedTopItem = item;
+                topPreview.src = item.imageUrl;
+                topPreview.classList.remove('hidden');
+                topPlaceholder.style.display = 'none';
+                const isOnePiece = item.metadata?.category === 'one-piece';
+                if (isOnePiece) clearTryonSelection('bottom');
+                bottomSelectionContainer.classList.toggle('disabled', isOnePiece);
+            } else {
+                selectedBottomItem = item;
+                bottomPreview.src = item.imageUrl;
+                bottomPreview.classList.remove('hidden');
+                bottomPlaceholder.style.display = 'none';
+            }
+            checkTryonReadiness();
+        }
+
+        // Empties the Top or Bottom slot.
+        function clearTryonSelection(slot) {
+            if (slot === 'top') {
+                selectedTopItem = null;
+                topPreview.src = '';
+                topPreview.classList.add('hidden');
+                topPlaceholder.style.display = 'flex';
+                bottomSelectionContainer.classList.remove('disabled');
+            } else {
+                selectedBottomItem = null;
+                bottomPreview.src = '';
+                bottomPreview.classList.add('hidden');
+                bottomPlaceholder.style.display = 'flex';
+            }
+            checkTryonReadiness();
+        }
+
         function checkTryonReadiness() {
             const isOnePieceSelected = selectedTopItem && selectedTopItem.metadata?.category === 'one-piece';
-            const isTopAndBottomSelected = (topFile || selectedTopItem) && !isOnePieceSelected && (bottomFile || selectedBottomItem);
+            const isTopAndBottomSelected = selectedTopItem && !isOnePieceSelected && selectedBottomItem;
 
-            if (personFile && (isOnePieceSelected || isTopAndBottomSelected)) {
+            if (personImage && (isOnePieceSelected || isTopAndBottomSelected)) {
                 runButton.disabled = false;
                 runButton.classList.remove('disabled-button');
                 runButton.textContent = 'Generate';
@@ -940,29 +993,27 @@
                 reader.readAsDataURL(file);
             });
         }
-        
-        personInput.addEventListener('change', e => {
-            personFile = e.target.files[0];
-            if (personFile) {
-                personPreview.src = URL.createObjectURL(personFile);
+
+        // Your photo is read once when you pick it (not on every Generate) and kept as { data, mimeType }.
+        personInput.addEventListener('change', async e => {
+            const file = e.target.files[0];
+            personImage = null;
+            if (file) {
+                personPreview.src = URL.createObjectURL(file);
                 personPreview.classList.remove('hidden');
                 personPlaceholder.style.display = 'none';
+                personImage = { data: await readImageAsBase64(file), mimeType: file.type };
             } else {
-                personFile = null;
                 personPreview.src = '';
                 personPreview.classList.add('hidden');
                 personPlaceholder.style.display = 'flex';
             }
             checkTryonReadiness();
         });
-        
-        // Hide the original file inputs as they are replaced by the modal functionality
-        topInputTryon.style.display = 'none';
-        bottomInputTryon.style.display = 'none';
-        
+
         runButton.addEventListener('click', async () => {
             const isOnePieceSelected = selectedTopItem && selectedTopItem.metadata?.category === 'one-piece';
-            if (!personFile || !(isOnePieceSelected || ((topFile || selectedTopItem) && (bottomFile || selectedBottomItem)))) return;
+            if (!personImage || !(isOnePieceSelected || (selectedTopItem && selectedBottomItem))) return;
 
             runButton.disabled = true;
             runButton.textContent = 'Generating...';
@@ -972,19 +1023,12 @@
 
             try {
                 // Each image is sent as { data: <base64>, mimeType }. No bottom = one-piece.
-                const person = { data: await readImageAsBase64(personFile), mimeType: personFile.type };
-                const top = topFile
-                    ? { data: await readImageAsBase64(topFile), mimeType: topFile.type }
-                    : { data: selectedTopItem.base64Data, mimeType: selectedTopItem.mimeType };
-                let bottom = null;
-                if (!isOnePieceSelected) {
-                    bottom = bottomFile
-                        ? { data: await readImageAsBase64(bottomFile), mimeType: bottomFile.type }
-                        : { data: selectedBottomItem.base64Data, mimeType: selectedBottomItem.mimeType };
-                }
-
-                // server/routes/ai.js → POST /api/ai/tryon
-                const { image } = await postToServer('/api/ai/tryon', { person, top, bottom });
+                // Only ids for the clothes: the server fetches their photos itself (server/routes/ai.js → POST /api/ai/tryon)
+                const { image } = await postToServer('/api/ai/tryon', {
+                    person: personImage,
+                    topId: selectedTopItem.id,
+                    bottomId: isOnePieceSelected ? null : selectedBottomItem.id,
+                });
                 if (image?.data) {
                     resultPreview.src = `data:${image.mimeType};base64,${image.data}`;
                     resultPreview.classList.remove('hidden');
@@ -1008,9 +1052,18 @@
         });
         
         // --- Initial Load ---
-        window.onload = () => {
+        // Loads your saved wardrobe from the server (server/routes/wardrobe.js → GET /api/wardrobe).
+        window.onload = async () => {
             showPage(stylistPage);
             checkTryonReadiness();
+            try {
+                const saved = await getFromServer('/api/wardrobe');
+                wardrobe = saved.map(toWardrobeItem);
+                renderWardrobe();
+                updateStylistView();
+            } catch (error) {
+                showMessageBox(`Couldn't load your wardrobe: ${error.message}`);
+            }
         };
 
     </script>
