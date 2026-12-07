@@ -1,97 +1,62 @@
+// Your saved clothes. Mounted at /api/wardrobe in index.js.
+// Every route here needs a login token: the `auth` bouncer sets req.user.id, so you only ever see YOUR clothes.
+
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
 const ClothingItem = require('../models/ClothingItem');
-const cloudinary = require('cloudinary').v2;
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
-const multer = require('multer');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const cloudinary = require('../services/cloudinary');
+const gemini = require('../services/gemini');
 
-// --- Configuration ---
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-const storage = new CloudinaryStorage({
-    cloudinary: cloudinary,
-    params: {
-        folder: 'fytchk-wardrobe',
-        allowed_formats: ['jpg', 'png', 'jpeg'],
-    },
-});
-const upload = multer({ storage: storage });
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-// --- API Routes ---
-
-// @route   GET /api/wardrobe
-// @desc    Get all clothing items for the logged-in user
-router.get('/', auth, async (req, res) => {
+// GET /api/wardrobe
+// Reply: [{ id, imageUrl, category, type, color, pattern, style, createdAt }, ...]
+router.get('/', auth, (req, res) => {
     try {
-        const items = await ClothingItem.find({ user: req.user.id }).sort({ _id: -1 });
-        res.json(items);
+        res.json(ClothingItem.listForUser(req.user.id));
     } catch (err) {
         console.error(err.message);
-        res.status(500).json({ msg: 'Server Error' });
+        res.status(500).json({ msg: 'Server error' });
     }
 });
 
-// @route   POST /api/wardrobe/upload
-// @desc    Upload MULTIPLE new clothing items
-router.post('/upload', [auth, upload.array('clothingImages', 10)], async (req, res) => {
-    if (!req.files || req.files.length === 0) {
-        return res.status(400).json({ msg: 'Please upload at least one image file.' });
+// POST /api/wardrobe
+// Body:  { imageBase64, mimeType }   (one photo per request)
+// Reply: { item, warning? }
+// Steps: store the photo on Cloudinary AND ask Gemini for tags (both at the same time) → save to the database.
+router.post('/', auth, async (req, res) => {
+    const { imageBase64, mimeType } = req.body;
+    if (!imageBase64 || !mimeType) {
+        return res.status(400).json({ msg: 'imageBase64 and mimeType are required.' });
     }
-    try {
-        const processingPromises = req.files.map(async (file) => {
-            const imageUrl = file.path;
-            const publicId = file.filename;
-            const model = genAI.getGenerativeModel({ model: "gemini-pro-vision" });
-            const metadataPrompt = `Analyze the clothing item in the image and describe it. Your response MUST be a valid JSON object with the following structure: {"category": "e.g., top, bottom, one-piece, outerwear", "type": "e.g., t-shirt, jeans, dress, jacket", "color": "The primary color or 'multi-color'", "pattern": "e.g., solid, striped, floral, graphic", "style": "e.g., casual, formal, sporty, bohemian"}. Provide ONLY the JSON object.`;
-            const imagePart = { inlineData: { data: file.buffer.toString("base64"), mimeType: file.mimetype } };
-            const result = await model.generateContent([metadataPrompt, imagePart]);
-            const responseText = result.response.text();
-            const jsonString = responseText.replace(/```json/g, "").replace(/```/g, "").trim();
-            const metadata = JSON.parse(jsonString);
-            const newItem = new ClothingItem({ user: req.user.id, imageUrl, publicId, ...metadata });
-            return newItem.save();
-        });
-        const newItems = await Promise.all(processingPromises);
-        res.status(201).json(newItems);
-    } catch (err) {
-        console.error('Error in multi-upload route:', err);
-        res.status(500).json({ msg: 'Server Error during upload. Check API keys.' });
-    }
-});
 
-// @route   POST /api/wardrobe/stylist
-// @desc    Get an AI outfit recommendation
-router.post('/stylist', auth, async (req, res) => {
-    const { occasion } = req.body;
+    // allSettled = wait for both, even if one fails, so we can decide what to do with each result
+    const [upload, tags] = await Promise.allSettled([
+        cloudinary.uploadImage(imageBase64, mimeType),
+        gemini.tagClothing(imageBase64, mimeType),
+    ]);
+
+    // Without the photo there's nothing to save
+    if (upload.status === 'rejected') {
+        console.error('Cloudinary upload failed:', upload.reason.message);
+        return res.status(502).json({ msg: `Photo upload failed: ${upload.reason.message}` });
+    }
+
+    // Without tags we still save the photo, as "Uncategorized" (same as the app did before)
+    let warning;
+    let metadata = tags.value;
+    if (tags.status === 'rejected') {
+        console.error('Tagging failed:', tags.reason.message);
+        warning = `Saved, but couldn't tag it: ${tags.reason.message}`;
+        metadata = { category: 'Uncategorized' };
+    }
+
     try {
-        const userWardrobe = await ClothingItem.find({ user: req.user.id });
-        if (userWardrobe.length < 2) {
-            return res.status(400).json({ msg: 'Not enough items for a recommendation.' });
-        }
-        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
-        const selectionPrompt = `You are a fashion stylist. A user needs an outfit for: "${occasion}". Their wardrobe is a JSON array: ${JSON.stringify(userWardrobe)}. Select the best "top" and "bottom". Your response MUST be a valid JSON object with this structure: {"selectedTopId": "the _id of the top", "selectedBottomId": "the _id of the bottom", "reasoning": "A brief explanation."}`;
-        const result = await model.generateContent(selectionPrompt);
-        const responseText = result.response.text();
-        const jsonString = responseText.replace(/```json/g, "").replace(/```/g, "").trim();
-        const finalOutfit = JSON.parse(jsonString);
-        const selectedTop = userWardrobe.find(item => item._id.toString() === finalOutfit.selectedTopId);
-        const selectedBottom = userWardrobe.find(item => item._id.toString() === finalOutfit.selectedBottomId);
-        if (!selectedTop || !selectedBottom) {
-            return res.status(404).json({ msg: "AI could not find a suitable match." });
-        }
-        res.json({ selectedTop, selectedBottom, reasoning: finalOutfit.reasoning });
+        const item = ClothingItem.create(req.user.id, { ...upload.value, ...metadata });
+        res.status(201).json(warning ? { item, warning } : { item });
     } catch (err) {
-        console.error('Error in stylist route:', err);
-        res.status(500).json({ msg: 'Server Error during recommendation.' });
+        console.error(err.message);
+        res.status(500).json({ msg: 'Server error' });
     }
 });
 
 module.exports = router;
-
