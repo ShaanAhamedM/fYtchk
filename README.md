@@ -21,8 +21,7 @@ node index.js            # → Server is running on http://localhost:5000
 ```
 No database setup needed: the server creates its SQLite database (`server/data/fytchk.db`) on first start.
 
-**2. Open the app:** open `index.html` (to log in) or `wardrobe.html` with VS Code Live Server (port 5501), with the server still running.
+**2. Open the app:** open `index.html` with VS Code Live Server (port 5501), with the server still running. Register, and your wardrobe is saved to your account.
 
-## Known gaps (being fixed — see roadmap in architecture.md)
-- The wardrobe is kept in browser memory only, so a refresh loses it.
-- Login works against the server, but `wardrobe.html` doesn't use it yet.
+## Roadmap
+See the roadmap at the bottom of [architecture.md](architecture.md).
