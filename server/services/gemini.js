@@ -56,14 +56,17 @@ async function tagClothing(imageBase64, mimeType) {
     return JSON.parse(firstPart(data, 'text').text);
 }
 
-// 2) Given an occasion and the wardrobe's tags (no photos), pick `count` top + bottom combinations.
+// 2) Given an occasion and the wardrobe's tags (no photos), pick `count` outfits.
+// An outfit is a top + a bottom, or a one-piece on its own (then selectedBottomId is left empty).
 async function suggestOutfits(occasion, count, wardrobe) {
     const prompt = `You are a world-class fashion stylist. I need an outfit for this occasion: "${occasion}".
 Here is my wardrobe as a JSON array:
 ${JSON.stringify(wardrobe, null, 2)}
 
-Suggest exactly ${count} distinct outfit combinations. For each, give the id of the best top,
-the id of the best bottom, and a brief one-sentence reason.`;
+Suggest exactly ${count} distinct outfits, using only ids from the wardrobe above. Each outfit is either:
+- a "top" or "outerwear" item (selectedTopId) plus a "bottom" item (selectedBottomId), or
+- a "one-piece" item on its own (selectedTopId), with selectedBottomId left as an empty string.
+Give a brief one-sentence reason for each.`;
 
     const data = await callGemini(TEXT_MODEL, {
         contents: [{ parts: [{ text: prompt }] }],
@@ -81,7 +84,7 @@ the id of the best bottom, and a brief one-sentence reason.`;
                                 selectedBottomId: { type: 'STRING' },
                                 reasoning: { type: 'STRING' },
                             },
-                            required: ['selectedTopId', 'selectedBottomId', 'reasoning'],
+                            required: ['selectedTopId', 'reasoning'],
                         },
                     },
                 },
