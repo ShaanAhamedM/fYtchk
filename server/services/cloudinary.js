@@ -18,4 +18,17 @@ async function uploadImage(imageBase64, mimeType) {
     return { imageUrl: result.secure_url, publicId: result.public_id };
 }
 
-module.exports = { uploadImage };
+// Deletes a photo from Cloudinary by its publicId.
+async function deleteImage(publicId) {
+    await cloudinary.uploader.destroy(publicId);
+}
+
+// Downloads a stored photo and returns it as { data: <base64>, mimeType }, the shape Gemini wants.
+async function downloadImage(imageUrl) {
+    const response = await fetch(imageUrl);
+    if (!response.ok) throw new Error(`Couldn't download photo (${response.status})`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return { data: bytes.toString('base64'), mimeType: response.headers.get('content-type') || 'image/jpeg' };
+}
+
+module.exports = { uploadImage, deleteImage, downloadImage };

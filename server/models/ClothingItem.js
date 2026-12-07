@@ -21,4 +21,16 @@ function create(userId, { imageUrl, publicId, category, type, color, pattern, st
     return db.prepare(`SELECT ${COLUMNS} FROM clothing_items WHERE id = ?`).get(result.lastInsertRowid);
 }
 
-module.exports = { listForUser, create };
+// One item, but only if it belongs to this user (otherwise undefined). Includes publicId for Cloudinary.
+function findForUser(id, userId) {
+    return db
+        .prepare(`SELECT ${COLUMNS}, public_id AS publicId FROM clothing_items WHERE id = ? AND user_id = ?`)
+        .get(id, userId);
+}
+
+// Deletes one item, only if it belongs to this user.
+function remove(id, userId) {
+    db.prepare('DELETE FROM clothing_items WHERE id = ? AND user_id = ?').run(id, userId);
+}
+
+module.exports = { listForUser, create, findForUser, remove };

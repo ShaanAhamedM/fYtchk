@@ -7,9 +7,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-// A signed token that says "this is user <id>", valid for 1 hour.
+// A signed token that says "this is user <id>", valid for 7 days (then you log in again).
 function makeToken(userId) {
-    return jwt.sign({ user: { id: userId } }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    return jwt.sign({ user: { id: userId } }, process.env.JWT_SECRET, { expiresIn: '7d' });
 }
 
 // POST /api/auth/register   Body: { username, password }   Reply: { token }

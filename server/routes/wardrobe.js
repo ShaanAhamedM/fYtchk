@@ -59,4 +59,22 @@ router.post('/', auth, async (req, res) => {
     }
 });
 
+// DELETE /api/wardrobe/:id
+// Reply: { deleted: id }
+// Removes the item from the database and its photo from Cloudinary. Only works on your own items.
+router.delete('/:id', auth, async (req, res) => {
+    const item = ClothingItem.findForUser(req.params.id, req.user.id);
+    if (!item) return res.status(404).json({ msg: 'That item is not in your wardrobe.' });
+
+    try {
+        ClothingItem.remove(item.id, req.user.id);
+    } catch (err) {
+        console.error(err.message);
+        return res.status(500).json({ msg: 'Server error' });
+    }
+    // The item is gone from your wardrobe either way; a leftover photo on Cloudinary is only logged
+    cloudinary.deleteImage(item.publicId).catch(err => console.error('Cloudinary delete failed:', err.message));
+    res.json({ deleted: item.id });
+});
+
 module.exports = router;
