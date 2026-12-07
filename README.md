@@ -16,10 +16,12 @@ AI wardrobe assistant built for DevJams (Sep 2025). Upload photos of your clothe
 ```
 cd server
 npm install
-cp .env.example .env     # then fill in the values (at least GEMINI_API_KEY)
+cp .env.example .env     # then fill in the values
 node index.js            # → Server is running on http://localhost:5000
 ```
-**2. Open the app:** open `wardrobe.html` with VS Code Live Server (port 5501), with the server still running.
+No database setup needed: the server creates its SQLite database (`server/data/fytchk.db`) on first start.
+
+**2. Open the app:** open `index.html` (to log in) or `wardrobe.html` with VS Code Live Server (port 5501), with the server still running.
 
 ## Known gaps (being fixed — see roadmap in architecture.md)
 - The wardrobe is kept in browser memory only, so a refresh loses it.
