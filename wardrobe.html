@@ -151,11 +151,9 @@
             padding: 0.5rem;
             z-index: 50;
             transition: opacity 0.3s, transform 0.3s;
-            
-            /* --- MODIFIED/ADDED LINES --- */
             display: flex;
             align-items: center;
-            width: 500px; /* Adjust width as needed */
+            width: 500px;
             max-width: 90%;
         }
         .nav-button {
@@ -165,10 +163,8 @@
             color: #F2F4F3;
             font-weight: 600;
             transition: background 0.3s, color 0.3s;
-
-            /* --- ADDED LINES --- */
-            flex: 1; /* Makes each button take up equal space */
-            text-align: center; /* Centers the text inside the button */
+            flex: 1;
+            text-align: center;
         }
         .nav-button.active {
             background: linear-gradient(to right, #00d9f5, #005bea);
@@ -450,7 +446,7 @@
 
 
     <script>
-        // --- NEW: Spotlight Effect Script ---
+        // --- Spotlight Effect ---
         document.querySelectorAll('.card').forEach(card => {
             card.addEventListener('mousemove', e => {
                 const rect = card.getBoundingClientRect();
@@ -462,9 +458,26 @@
         });
 
         // --- App Logic ---
-        const apiKey = "AIzaSyCPUcLAetY9m0yb4DxYWNyonB89unXdHeU"; // PASTE YOUR GEMINI API KEY HERE
-        const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/';
-        
+        // All AI requests go to OUR server (server/routes/ai.js), which holds the Gemini key.
+        const SERVER_URL = 'http://localhost:5000';
+
+        // Sends JSON to our server and returns its JSON reply. Throws with the server's message if it fails.
+        async function postToServer(path, body) {
+            let response;
+            try {
+                response = await fetch(`${SERVER_URL}${path}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+            } catch {
+                throw new Error('Cannot reach the server. Is it running? (cd server && node index.js)');
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.msg || `Server error (${response.status})`);
+            return data;
+        }
+
         // --- Global State ---
         let wardrobe = []; // This will store all categorized clothing items
         let selectedTopItem = null;
@@ -670,63 +683,17 @@
             return section;
         }
 
+        // Asks the server to tag one photo (server/routes/ai.js → POST /api/ai/tag).
         async function generateAndStoreMetadata(item) {
-            // ... (rest of the function is the same, no changes needed)
-            if (!apiKey) {
-                showMessageBox("Please enter your Gemini API key in the script.");
-                const placeholderToRemove = document.getElementById(`preview-${item.id}`);
-                if (placeholderToRemove) {
-                    placeholderToRemove.remove();
-                }
-                return;
-            }
-            const metadataPrompt = `
-            Analyze the clothing item in the image and describe it. Your response MUST be a valid JSON object with the following structure:
-            {
-                "category": "The category of clothing. Examples: top, bottom, one-piece, outerwear, accessory, footwear.",
-                "type": "The specific type of clothing. Examples: t-shirt, jeans, dress, jacket, scarf, sneakers.",
-                "color": "The primary color or 'multi-color'.",
-                "pattern": "The pattern of the clothing. Examples: solid, striped, floral, plaid, graphic.",
-                "style": "The style of the clothing. Examples: casual, formal, sporty, bohemian, minimalist."
-            }
-            Provide the JSON object directly, without any additional text or markdown.`;
-
-            const payload = {
-                contents: [{ parts: [{ text: metadataPrompt }, { inlineData: { mimeType: item.mimeType, data: item.base64Data }}] }],
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            "category": { "type": "STRING" },
-                            "type": { "type": "STRING" },
-                            "color": { "type": "STRING" },
-                            "pattern": { "type": "STRING" },
-                            "style": { "type": "STRING" }
-                        },
-                        required: ["category", "type", "color", "pattern", "style"]
-                    }
-                }
-            };
-            
             try {
-                const response = await fetch(`${baseUrl}gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                item.metadata = await postToServer('/api/ai/tag', {
+                    imageBase64: item.base64Data,
+                    mimeType: item.mimeType,
                 });
-                if (!response.ok) {
-                    const errorDetails = await response.json().catch(() => ({'error': {'message': 'Could not parse error JSON.'}}));
-                    throw new Error(`API error: ${response.status}. ${errorDetails.error?.message || 'Unknown error.'}`);
-                }
-                
-                const result = await response.json();
-                const jsonString = result.candidates?.[0]?.content?.parts?.[0]?.text;
-                item.metadata = JSON.parse(jsonString);
-                
                 wardrobe.push(item);
             } catch (error) {
                 console.error(`Failed to generate metadata for ${item.fileName}:`, error);
+                showMessageBox(`Couldn't tag ${item.fileName}: ${error.message}`);
                 item.metadata = { category: 'Uncategorized' };
                 wardrobe.push(item);
             } finally {
@@ -769,10 +736,6 @@
         });
 
         findOutfitBtn.addEventListener('click', async () => {
-             if (!apiKey) {
-                showMessageBox("Please enter your Gemini API key in the script to find an outfit.");
-                return;
-            }
             const occasion = occasionInput.value.trim();
             if (wardrobe.length < 2) {
                 showMessageBox('You need at least two items in your wardrobe to get an outfit suggestion.');
@@ -790,61 +753,13 @@
             let outfitsFound = false;
         
             try {
+                // Only the tags go to the server, not the photos (server/routes/ai.js → POST /api/ai/stylist)
                 const wardrobeMetadata = wardrobe.map(item => ({ id: item.id, ...item.metadata }));
-                
-                const selectionPrompt = `
-                You are a world-class fashion stylist. I need an outfit for the following occasion: "${occasion}".
-                My available wardrobe is provided as a JSON array of objects.
-                Please generate ${numberOfOutfits} distinct outfit combinations.
-                Wardrobe:
-                ${JSON.stringify(wardrobeMetadata, null, 2)}
-                
-                Your response MUST be a valid JSON object containing a single key "outfits" which is an array of outfit objects. Each outfit object must have this exact structure:
-                {
-                    "selectedTopId": "the ID of the best top",
-                    "selectedBottomId": "the ID of the best bottom",
-                    "reasoning": "A brief, one-sentence explanation for your choice."
-                }
-                Ensure the number of outfits in the array is exactly ${numberOfOutfits}.
-                `;
-
-                const payload = {
-                    contents: [{ parts: [{ text: selectionPrompt }] }],
-                     generationConfig: {
-                        responseMimeType: "application/json",
-                        responseSchema: {
-                           type: "OBJECT",
-                            properties: {
-                                "outfits": {
-                                    type: "ARRAY",
-                                    items: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            "selectedTopId": { "type": "STRING" },
-                                            "selectedBottomId": { "type": "STRING" },
-                                            "reasoning": { "type": "STRING" }
-                                        },
-                                        required: ["selectedTopId", "selectedBottomId", "reasoning"]
-                                    }
-                                }
-                            },
-                            required: ["outfits"]
-                        }
-                    }
-                };
-        
-                const response = await fetch(`${baseUrl}gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                const { outfits: finalOutfits } = await postToServer('/api/ai/stylist', {
+                    occasion,
+                    count: numberOfOutfits,
+                    wardrobe: wardrobeMetadata,
                 });
-        
-                if (!response.ok) throw new Error(await response.text());
-                
-                const result = await response.json();
-                const jsonString = result.candidates?.[0]?.content?.parts?.[0]?.text;
-                const resultData = JSON.parse(jsonString);
-                const finalOutfits = resultData.outfits;
         
                 if (finalOutfits && finalOutfits.length > 0) {
                     renderOutfits(finalOutfits);
@@ -1049,11 +964,6 @@
             const isOnePieceSelected = selectedTopItem && selectedTopItem.metadata?.category === 'one-piece';
             if (!personFile || !(isOnePieceSelected || ((topFile || selectedTopItem) && (bottomFile || selectedBottomItem)))) return;
 
-            if (!apiKey) {
-                showMessageBox("Please enter your Gemini API key to generate the try-on.");
-                return;
-            }
-            
             runButton.disabled = true;
             runButton.textContent = 'Generating...';
             resultPlaceholder.style.display = 'none';
@@ -1061,48 +971,22 @@
             loadingSpinner.classList.remove('hidden');
 
             try {
-                const personBase64 = await readImageAsBase64(personFile);
-                const topBase64 = topFile ? await readImageAsBase64(topFile) : selectedTopItem.base64Data;
-                const topMimeType = topFile ? topFile.type : selectedTopItem.mimeType;
-                
-                let payload;
-
-                if (isOnePieceSelected) {
-                    payload = {
-                        contents: [{ parts: [
-                            { text: "Make the person in the first image wear the one-piece garment from the second image." },
-                            { inlineData: { mimeType: personFile.type, data: personBase64 } },
-                            { inlineData: { mimeType: topMimeType, data: topBase64 } }
-                        ] }],
-                        generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-                    };
-                } else {
-                    const bottomBase64 = bottomFile ? await readImageAsBase64(bottomFile) : selectedBottomItem.base64Data;
-                    const bottomMimeType = bottomFile ? bottomFile.type : selectedBottomItem.mimeType;
-                    payload = {
-                        contents: [{ parts: [
-                            { text: "Make the person in the first image wear the top from the second image and the bottom from the third image." },
-                            { inlineData: { mimeType: personFile.type, data: personBase64 } },
-                            { inlineData: { mimeType: topMimeType, data: topBase64 } },
-                            { inlineData: { mimeType: bottomMimeType, data: bottomBase64 } }
-                        ] }],
-                        generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-                    };
+                // Each image is sent as { data: <base64>, mimeType }. No bottom = one-piece.
+                const person = { data: await readImageAsBase64(personFile), mimeType: personFile.type };
+                const top = topFile
+                    ? { data: await readImageAsBase64(topFile), mimeType: topFile.type }
+                    : { data: selectedTopItem.base64Data, mimeType: selectedTopItem.mimeType };
+                let bottom = null;
+                if (!isOnePieceSelected) {
+                    bottom = bottomFile
+                        ? { data: await readImageAsBase64(bottomFile), mimeType: bottomFile.type }
+                        : { data: selectedBottomItem.base64Data, mimeType: selectedBottomItem.mimeType };
                 }
 
-                const response = await fetch(`${baseUrl}gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!response.ok) {
-                    const errorData = await response.json().catch(() => ({ error: { message: `API call failed: ${response.status}` } }));
-                    throw new Error(errorData.error.message);
-                }
-                const result = await response.json();
-                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
-                if (base64Data) {
-                    resultPreview.src = `data:image/png;base64,${base64Data}`;
+                // server/routes/ai.js → POST /api/ai/tryon
+                const { image } = await postToServer('/api/ai/tryon', { person, top, bottom });
+                if (image?.data) {
+                    resultPreview.src = `data:${image.mimeType};base64,${image.data}`;
                     resultPreview.classList.remove('hidden');
                     runButton.textContent = 'Generate';
                     runButton.disabled = false;
